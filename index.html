@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulador de juros compostos com aportes mensais, gráfico, tabela, histórico e exportação em PDF.">
+  <meta name="theme-color" content="#0f766e">
+  <title>Juros Compostos | Simulador Financeiro</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#simulador">Ir para o simulador</a>
+
+  <header class="app-header">
+    <div class="container header-content">
+      <a class="brand" href="#" aria-label="Juros Compostos - início">
+        <span class="brand-icon" aria-hidden="true">↗</span>
+        <span>
+          <strong>Juros Compostos</strong>
+          <small>Planeje hoje. Cresça amanhã.</small>
+        </span>
+      </a>
+
+      <button id="themeToggle" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Alternar tema">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div>
+        <p class="eyebrow">Simulador financeiro</p>
+        <h1 id="heroTitle">Veja o poder dos juros compostos no seu dinheiro</h1>
+        <p>Calcule o crescimento do patrimônio, compare aportes e acompanhe a evolução mês a mês.</p>
+      </div>
+      <div class="hero-badge" aria-hidden="true">
+        <span>R$</span>
+        <strong>+</strong>
+        <span>%</span>
+      </div>
+    </section>
+
+    <section id="simulador" class="workspace" aria-label="Simulador de juros compostos">
+      <aside class="panel form-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Dados da simulação</p>
+            <h2>Configure o investimento</h2>
+          </div>
+          <button id="clearButton" class="text-button" type="button">Limpar</button>
+        </div>
+
+        <form id="simulationForm" novalidate>
+          <div class="field-group">
+            <label for="initialValue">Valor inicial</label>
+            <div class="input-prefix">
+              <span>R$</span>
+              <input id="initialValue" name="initialValue" type="text" inputmode="decimal" autocomplete="off" placeholder="10.000,00" value="10000,00" aria-describedby="initialValueError">
+            </div>
+            <small id="initialValueError" class="field-error"></small>
+          </div>
+
+          <div class="field-group">
+            <label for="monthlyContribution">Aporte mensal</label>
+            <div class="input-prefix">
+              <span>R$</span>
+              <input id="monthlyContribution" name="monthlyContribution" type="text" inputmode="decimal" autocomplete="off" placeholder="500,00" value="500,00" aria-describedby="monthlyContributionError">
+            </div>
+            <small id="monthlyContributionError" class="field-error"></small>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="interestRate">Taxa de juros</label>
+              <div class="input-suffix">
+                <input id="interestRate" name="interestRate" type="text" inputmode="decimal" autocomplete="off" placeholder="10,00" value="10,00" aria-describedby="interestRateError">
+                <span>%</span>
+              </div>
+              <small id="interestRateError" class="field-error"></small>
+            </div>
+
+            <div class="field-group">
+              <label for="ratePeriod">Periodicidade</label>
+              <select id="ratePeriod" name="ratePeriod">
+                <option value="annual" selected>Anual</option>
+                <option value="monthly">Mensal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="investmentPeriod">Período</label>
+              <input id="investmentPeriod" name="investmentPeriod" type="number" min="1" max="1200" step="1" value="10" aria-describedby="investmentPeriodError">
+              <small id="investmentPeriodError" class="field-error"></small>
+            </div>
+
+            <div class="field-group">
+              <label for="periodUnit">Unidade</label>
+              <select id="periodUnit" name="periodUnit">
+                <option value="years" selected>Anos</option>
+                <option value="months">Meses</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="simulationName">Nome da simulação <span class="optional">(opcional)</span></label>
+            <input id="simulationName" name="simulationName" type="text" maxlength="50" placeholder="Ex.: Reserva de longo prazo">
+          </div>
+
+          <button class="primary-button" type="submit">
+            <span aria-hidden="true">⌁</span>
+            Calcular evolução
+          </button>
+        </form>
+      </aside>
+
+      <section class="results-area" aria-live="polite">
+        <div class="summary-grid">
+          <article class="summary-card">
+            <span>Total investido</span>
+            <strong id="totalInvested">R$ 0,00</strong>
+            <small>Valor inicial + aportes</small>
+          </article>
+          <article class="summary-card accent">
+            <span>Total de juros</span>
+            <strong id="totalInterest">R$ 0,00</strong>
+            <small>Rendimento acumulado</small>
+          </article>
+          <article class="summary-card featured">
+            <span>Montante final</span>
+            <strong id="finalAmount">R$ 0,00</strong>
+            <small id="resultPeriod">Ao final do período</small>
+          </article>
+        </div>
+
+        <div class="panel chart-panel">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">Evolução patrimonial</p>
+              <h2>Crescimento do investimento</h2>
+            </div>
+            <div class="chart-legend" aria-label="Legenda do gráfico">
+              <span><i class="legend-invested"></i> Investido</span>
+              <span><i class="legend-balance"></i> Patrimônio</span>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="evolutionChart" aria-label="Gráfico da evolução do investimento" role="img"></canvas>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="saveButton" class="secondary-button" type="button">Salvar simulação</button>
+          <button id="pdfButton" class="secondary-button" type="button">Exportar PDF</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel table-panel" aria-labelledby="tableTitle">
+      <div class="section-heading table-heading">
+        <div>
+          <p class="eyebrow">Detalhamento mensal</p>
+          <h2 id="tableTitle">Evolução mês a mês</h2>
+        </div>
+        <div class="table-tools">
+          <label class="search-box" for="tableSearch">
+            <span aria-hidden="true">⌕</span>
+            <input id="tableSearch" type="search" placeholder="Buscar mês">
+          </label>
+          <button id="toggleTableButton" class="text-button" type="button">Mostrar todos</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th>Saldo inicial</th>
+              <th>Aporte</th>
+              <th>Juros do mês</th>
+              <th>Total investido</th>
+              <th>Saldo acumulado</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody"></tbody>
+        </table>
+      </div>
+      <p id="tableEmptyState" class="empty-state" hidden>Nenhum mês encontrado.</p>
+    </section>
+
+    <section class="panel history-panel" aria-labelledby="historyTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Histórico local</p>
+          <h2 id="historyTitle">Simulações salvas</h2>
+        </div>
+        <button id="clearHistoryButton" class="text-button danger" type="button">Limpar histórico</button>
+      </div>
+      <div id="savedSimulations" class="saved-grid"></div>
+      <p id="historyEmptyState" class="empty-state">Você ainda não salvou nenhuma simulação.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="confirmModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Confirmar ação</h2>
+      <p id="modalMessage"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="secondary-button" type="button">Cancelar</button>
+        <button id="modalConfirm" class="danger-button" type="button">Confirmar</button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-brand">
+        <strong>Juros Compostos</strong>
+        <span>Simule hoje. Planeje o futuro.</span>
+      </div>
+
+      <div class="footer-signature">
+        <p>Desenvolvido por <strong>Marcelo Gomes dev</strong></p>
+        <nav class="footer-links" aria-label="Links de Marcelo Gomes dev">
+          <a href="https://github.com/marcelogomesdev" target="_blank" rel="noopener noreferrer" aria-label="GitHub de Marcelo Gomes dev">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.6 22c.6.1.8-.2.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2A11 11 0 0 1 12 6.5a11 11 0 0 1 2.9.4C17.1 5.4 18 5.7 18 5.7c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.2c0 .4.2.7.8.6A11.3 11.3 0 0 0 12 .7Z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <a href="https://www.linkedin.com/in/marcelogomesdev/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Marcelo Gomes dev">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 7.9H1.8V22h3.6V7.9ZM3.6 1.8A2.1 2.1 0 1 0 3.6 6a2.1 2.1 0 0 0 0-4.2ZM22.2 13.9c0-4.3-2.3-6.3-5.3-6.3-2.5 0-3.6 1.4-4.2 2.3v-2H9.1V22h3.6v-7c0-1.8.3-3.6 2.6-3.6 2.2 0 2.3 2.1 2.3 3.7V22h3.6l1-8.1Z"/></svg>
+            <span>LinkedIn</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
